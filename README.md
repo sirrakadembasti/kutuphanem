@@ -69,6 +69,8 @@ Uygulama http://localhost:8080 adresinde açılır; veritabanı `kutuphane-veri`
 dotnet test
 ```
 
+Testler her push'ta ve pull request'te GitHub Actions ile Linux ve Windows üzerinde de çalışır.
+
 ## Proje yapısı
 
 | Proje | İçerik |
