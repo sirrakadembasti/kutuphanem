@@ -1,0 +1,171 @@
+@{
+    ViewData["Title"] = "Kitap Envanteri Raporu";
+}
+
+<!-- Page Header -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <h1 class="h2 mb-1">
+                    <i class="fas fa-books me-2 text-success"></i>Kitap Envanteri Raporu
+                </h1>
+                <p class="text-muted mb-0">Kütüphanedeki tüm kitapların detaylı envanteri</p>
+            </div>
+            <div>
+                <a href="@Url.Action("ExportBooksToExcel")" class="btn btn-success btn-lg">
+                    <i class="fas fa-file-excel me-2"></i>Excel'e Aktar
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Report Content -->
+<div class="row">
+    <div class="col-12">
+        <div class="card shadow-sm">
+            <div class="card-header bg-success text-white">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-warehouse me-2"></i>Envanter Bilgileri
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="alert alert-success">
+                    <i class="fas fa-info-circle me-2"></i>
+                    <strong>Rapor Açıklaması:</strong> Bu rapor kütüphanedeki tüm kitapların envanter bilgilerini içerir. 
+                    Stok durumu, yazar bilgileri ve diğer detayları Excel formatında indirebilirsiniz.
+                </div>
+
+                <!-- Report Features -->
+                <div class="row mb-4">
+                    <div class="col-md-3">
+                        <div class="card bg-light">
+                            <div class="card-body text-center">
+                                <i class="fas fa-book text-primary fa-2x mb-2"></i>
+                                <h6>Kitap Bilgileri</h6>
+                                <small class="text-muted">Başlık, Yazar, Tür</small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card bg-light">
+                            <div class="card-body text-center">
+                                <i class="fas fa-calendar-alt text-info fa-2x mb-2"></i>
+                                <h6>Yayın Yılı</h6>
+                                <small class="text-muted">Kitap yayın tarihi</small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card bg-light">
+                            <div class="card-body text-center">
+                                <i class="fas fa-boxes text-warning fa-2x mb-2"></i>
+                                <h6>Stok Miktarı</h6>
+                                <small class="text-muted">Mevcut kopya sayısı</small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card bg-light">
+                            <div class="card-body text-center">
+                                <i class="fas fa-check-circle text-success fa-2x mb-2"></i>
+                                <h6>Durum</h6>
+                                <small class="text-muted">Mevcut/Stokta Yok</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Excel Export Information -->
+                <div class="card border-success">
+                    <div class="card-header bg-success text-white">
+                        <h6 class="mb-0">
+                            <i class="fas fa-download me-2"></i>Excel Raporu İçeriği
+                        </h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <h6>Raporda Yer Alan Bilgiler:</h6>
+                                <ul class="list-unstyled">
+                                    <li><i class="fas fa-check text-success me-2"></i>Kitap ID</li>
+                                    <li><i class="fas fa-check text-success me-2"></i>Kitap Başlığı</li>
+                                    <li><i class="fas fa-check text-success me-2"></i>Yazar Adı</li>
+                                    <li><i class="fas fa-check text-success me-2"></i>Kitap Türü</li>
+                                </ul>
+                            </div>
+                            <div class="col-md-6">
+                                <h6>Ek Bilgiler:</h6>
+                                <ul class="list-unstyled">
+                                    <li><i class="fas fa-check text-success me-2"></i>Yayın Yılı</li>
+                                    <li><i class="fas fa-check text-success me-2"></i>Stok Miktarı</li>
+                                    <li><i class="fas fa-check text-success me-2"></i>Durum Bilgisi</li>
+                                    <li><i class="fas fa-check text-success me-2"></i>Renkli Durum Gösterimi</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Statistics Cards -->
+                <div class="row mt-4">
+                    <div class="col-md-4">
+                        <div class="card border-primary">
+                            <div class="card-body text-center">
+                                <i class="fas fa-book-open text-primary fa-3x mb-3"></i>
+                                <h5 class="text-primary">Toplam Kitap</h5>
+                                <p class="text-muted">Kütüphanedeki toplam kitap sayısı</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card border-success">
+                            <div class="card-body text-center">
+                                <i class="fas fa-check-circle text-success fa-3x mb-3"></i>
+                                <h5 class="text-success">Mevcut Kitaplar</h5>
+                                <p class="text-muted">Stokta bulunan kitaplar</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card border-warning">
+                            <div class="card-body text-center">
+                                <i class="fas fa-exclamation-triangle text-warning fa-3x mb-3"></i>
+                                <h5 class="text-warning">Stokta Yok</h5>
+                                <p class="text-muted">Stokta bulunmayan kitaplar</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Action Buttons -->
+<div class="row mt-4">
+    <div class="col-12 text-center">
+        <a href="@Url.Action("Index", "Home")" class="btn btn-secondary me-2">
+            <i class="fas fa-home me-1"></i>Ana Sayfa
+        </a>
+        <a href="@Url.Action("MemberListReport")" class="btn btn-primary me-2">
+            <i class="fas fa-users me-1"></i>Üye Listesi
+        </a>
+        <a href="@Url.Action("BorrowedBooksReport")" class="btn btn-warning">
+            <i class="fas fa-hand-holding me-1"></i>Ödünç Kitaplar
+        </a>
+    </div>
+</div>
+
+<style>
+    .card:hover {
+        transform: translateY(-2px);
+        transition: transform 0.2s ease;
+    }
+    
+    .btn-success:hover {
+        transform: scale(1.05);
+        transition: transform 0.2s ease;
+    }
+</style>

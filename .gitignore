@@ -1,0 +1,22 @@
+# .NET derleme çıktıları
+bin/
+obj/
+artifacts/
+TestResults/
+*.user
+
+# IDE
+.vs/
+.vscode/
+.idea/
+
+# Yerel veritabanı (kullanıcı hesapları ve parola özetleri içerir)
+*.db
+*.db-shm
+*.db-wal
+*.db-journal
+*.db.bak
+
+# Yerel sırlar
+appsettings.*.local.json
+.env

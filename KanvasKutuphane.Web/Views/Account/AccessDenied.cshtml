@@ -1,0 +1,65 @@
+@{
+    ViewData["Title"] = "Erişim Reddedildi";
+}
+
+<!-- Page Header -->
+<div class="row mb-4">
+    <div class="col-12 text-center">
+        <h1 class="h2 mb-1 text-danger">
+            <i class="fas fa-ban me-2"></i>Erişim Reddedildi
+        </h1>
+        <p class="text-muted mb-0">Bu sayfaya erişim yetkiniz bulunmamaktadır</p>
+    </div>
+</div>
+
+<!-- Access Denied Content -->
+<div class="row justify-content-center">
+    <div class="col-lg-6">
+        <div class="card border-danger">
+            <div class="card-header bg-danger text-white text-center">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-exclamation-triangle me-2"></i>Yetkisiz Erişim
+                </h5>
+            </div>
+            <div class="card-body text-center">
+                <div class="mb-4">
+                    <i class="fas fa-user-slash text-danger" style="font-size: 4rem;"></i>
+                </div>
+                
+                <h4 class="text-danger mb-3">Üzgünüz!</h4>
+                <p class="text-muted mb-4">
+                    Bu sayfaya erişim için gerekli yetkilere sahip değilsiniz. 
+                    Eğer bu sayfaya erişmeniz gerektiğini düşünüyorsanız, 
+                    lütfen sistem yöneticisi ile iletişime geçin.
+                </p>
+                
+                <div class="d-grid gap-2 d-md-flex justify-content-md-center">
+                    <a href="@Url.Action("Index", "Home")" class="btn btn-primary me-md-2">
+                        <i class="fas fa-home me-1"></i>Ana Sayfaya Dön
+                    </a>
+                    <a href="javascript:history.back()" class="btn btn-secondary">
+                        <i class="fas fa-arrow-left me-1"></i>Geri Git
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Help Section -->
+<div class="row mt-4">
+    <div class="col-lg-8 offset-lg-2">
+        <div class="card bg-light">
+            <div class="card-body">
+                <h6 class="card-title">
+                    <i class="fas fa-info-circle me-2 text-info"></i>Yardım
+                </h6>
+                <ul class="mb-0 small">
+                    <li>Eğer bir hesabınız varsa, doğru hesapla giriş yaptığınızdan emin olun</li>
+                    <li>Bu sayfaya erişim için özel yetkilere ihtiyaç duyuluyor olabilir</li>
+                    <li>Sorun devam ederse sistem yöneticisi ile iletişime geçin</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>

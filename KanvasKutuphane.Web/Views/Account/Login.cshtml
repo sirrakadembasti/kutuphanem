@@ -1,0 +1,20 @@
+@model KanvasKutuphane.Web.Models.LoginViewModel
+
+<h2 class="text-2xl font-bold mb-4">Giriş Yap</h2>
+
+<form asp-action="Login" method="post" class="max-w-md">
+    <div class="mb-4">
+        <label asp-for="Email" class="block font-semibold">E-posta</label>
+        <input asp-for="Email" class="w-full border rounded px-3 py-2" />
+        <span asp-validation-for="Email" class="text-red-500 text-sm"></span>
+    </div>
+    <div class="mb-4">
+        <label asp-for="Password" class="block font-semibold">Şifre</label>
+        <input asp-for="Password" class="w-full border rounded px-3 py-2" />
+        <span asp-validation-for="Password" class="text-red-500 text-sm"></span>
+    </div>
+    <div class="mb-4">
+        <input asp-for="RememberMe" type="checkbox" class="mr-1" /> Beni Hatırla
+    </div>
+    <button type="submit" class="bg-blue-600 text-white px-4 py-2 rounded">Giriş Yap</button>
+</form>
