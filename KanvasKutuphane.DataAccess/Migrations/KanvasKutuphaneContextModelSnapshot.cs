@@ -15,7 +15,7 @@ namespace KanvasKutuphane.DataAccess.Migrations
         protected override void BuildModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618
-            modelBuilder.HasAnnotation("ProductVersion", "9.0.0");
+            modelBuilder.HasAnnotation("ProductVersion", "10.0.16");
 
             modelBuilder.Entity("KanvasKutuphane.Entities.AppUser", b =>
                 {
@@ -98,6 +98,7 @@ namespace KanvasKutuphane.DataAccess.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<int>("Stock")
+                        .IsConcurrencyToken()
                         .HasColumnType("INTEGER");
 
                     b.Property<string>("Title")
@@ -129,6 +130,7 @@ namespace KanvasKutuphane.DataAccess.Migrations
                         .HasColumnType("INTEGER");
 
                     b.Property<DateTime?>("ReturnDate")
+                        .IsConcurrencyToken()
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");
@@ -145,6 +147,9 @@ namespace KanvasKutuphane.DataAccess.Migrations
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
+
+                    b.Property<string>("AppUserId")
+                        .HasColumnType("TEXT");
 
                     b.Property<string>("Email")
                         .IsRequired()
@@ -170,6 +175,9 @@ namespace KanvasKutuphane.DataAccess.Migrations
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("AppUserId")
+                        .IsUnique();
 
                     b.ToTable("Members");
                 });
@@ -307,18 +315,26 @@ namespace KanvasKutuphane.DataAccess.Migrations
                     b.HasOne("KanvasKutuphane.Entities.Models.Book", "Book")
                         .WithMany()
                         .HasForeignKey("BookId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.HasOne("KanvasKutuphane.Entities.Models.Member", "Member")
                         .WithMany()
                         .HasForeignKey("MemberId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("Book");
 
                     b.Navigation("Member");
+                });
+
+            modelBuilder.Entity("KanvasKutuphane.Entities.Models.Member", b =>
+                {
+                    b.HasOne("KanvasKutuphane.Entities.AppUser", null)
+                        .WithOne()
+                        .HasForeignKey("KanvasKutuphane.Entities.Models.Member", "AppUserId")
+                        .OnDelete(DeleteBehavior.SetNull);
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>

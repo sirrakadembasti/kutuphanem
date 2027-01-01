@@ -1,21 +1,19 @@
 using KanvasKutuphane.Entities.Models;
+using System;
 using System.Collections.Generic;
+using System.Linq.Expressions;
 using System.Threading.Tasks;
 
 namespace KanvasKutuphane.DataAccess
 {
     public interface IBorrowingRepository
     {
-        Task<IEnumerable<Borrowing>> GetAllAsync();
+        Task<List<Borrowing>> GetAllAsync();
+        Task<List<Borrowing>> GetAllAsync(Expression<Func<Borrowing, bool>> predicate);
         Task<Borrowing> GetByIdAsync(int id);
-        Task AddAsync(Borrowing borrowing);
-        Task UpdateAsync(Borrowing borrowing);
-        Task DeleteAsync(int id);
-
-        Task<int> CountAsync(System.Linq.Expressions.Expression<System.Func<Borrowing, bool>> predicate);
-        Task<IEnumerable<Borrowing>> GetOverdueBorrowingsAsync();
-        Task<int> GetBorrowedBookCountByMemberIdAsync(int memberId);
-        Task<IEnumerable<Borrowing>> GetBorrowingsByMemberIdAsync(int memberId);
-        Task<IEnumerable<Borrowing>> GetTopBorrowedBooksAsync(int topCount);
+        Task<List<PopularBook>> GetMostBorrowedAsync(int count);
+        Task<int> CountAsync(Expression<Func<Borrowing, bool>> predicate);
+        void Add(Borrowing borrowing);
+        void Remove(Borrowing borrowing);
     }
 }

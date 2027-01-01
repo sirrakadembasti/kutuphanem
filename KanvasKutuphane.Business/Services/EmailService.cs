@@ -1,32 +1,54 @@
 using System.Net;
 using System.Net.Mail;
 using System.Threading.Tasks;
+using Microsoft.Extensions.Options;
 
-namespace KanvasKutuphane.BLL.Services
+namespace KanvasKutuphane.Business.Services
 {
-    public class EmailService
+    public class EmailSettings
     {
-        private readonly string smtpServer = "smtp.yoursmtp.com";
-        private readonly int smtpPort = 587;
-        private readonly string smtpUser = "you@example.com";
-        private readonly string smtpPass = "your-password";
+        public string SmtpServer { get; set; }
+        public int SmtpPort { get; set; } = 587;
+        public bool EnableSsl { get; set; } = true;
+        public string SmtpUser { get; set; }
+        public string SmtpPass { get; set; }
+        public string FromAddress { get; set; }
+    }
 
-        public async Task SendEmailAsync(string toEmail, string subject, string body)
+    public interface IEmailService
+    {
+        bool IsConfigured { get; }
+        Task SendAsync(string toEmail, string subject, string body);
+    }
+
+    public class EmailService : IEmailService
+    {
+        private readonly EmailSettings _settings;
+
+        public EmailService(IOptions<EmailSettings> settings)
         {
-            using (var client = new SmtpClient(smtpServer, smtpPort))
+            _settings = settings.Value;
+        }
+
+        public bool IsConfigured =>
+            !string.IsNullOrWhiteSpace(_settings.SmtpServer) && !string.IsNullOrWhiteSpace(_settings.FromAddress);
+
+        public async Task SendAsync(string toEmail, string subject, string body)
+        {
+            using var client = new SmtpClient(_settings.SmtpServer, _settings.SmtpPort)
             {
-                client.Credentials = new NetworkCredential(smtpUser, smtpPass);
-                client.EnableSsl = true;
+                EnableSsl = _settings.EnableSsl
+            };
+            if (!string.IsNullOrEmpty(_settings.SmtpUser))
+                client.Credentials = new NetworkCredential(_settings.SmtpUser, _settings.SmtpPass);
 
-                var mail = new MailMessage();
-                mail.From = new MailAddress(smtpUser, "Kanvas Kütüphane");
-                mail.To.Add(toEmail);
-                mail.Subject = subject;
-                mail.Body = body;
-                mail.IsBodyHtml = true;
-
-                await client.SendMailAsync(mail);
-            }
+            using var mail = new MailMessage(
+                new MailAddress(_settings.FromAddress, "Kanvas Kütüphane"), new MailAddress(toEmail))
+            {
+                Subject = subject,
+                Body = body
+            };
+            await client.SendMailAsync(mail);
         }
     }
 }

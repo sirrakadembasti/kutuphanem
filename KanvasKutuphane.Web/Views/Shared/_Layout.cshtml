@@ -1,3 +1,7 @@
+@{
+    var isStaff = User.IsInRole(Roles.Admin) || User.IsInRole(Roles.Librarian);
+    var isSignedIn = User.Identity?.IsAuthenticated == true;
+}
 <!DOCTYPE html>
 <html lang="tr">
 <head>
@@ -5,150 +9,90 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"] - Kanvas Kütüphane</title>
 
-    <!-- Bootstrap CSS -->
+    <link rel="icon" href="~/favicon.ico" />
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <!-- Font Awesome for icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <!-- Custom CSS -->
-    <link rel="stylesheet" href="~/css/site.css" />
-
-    <style>
-        :root {
-            --primary-color: #2563eb;
-            --secondary-color: #64748b;
-            --success-color: #059669;
-            --warning-color: #d97706;
-            --danger-color: #dc2626;
-            --light-bg: #f8fafc;
-            --dark-text: #1e293b;
-        }
-
-        body {
-            background-color: var(--light-bg);
-            color: var(--dark-text);
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-        }
-
-        .navbar-custom {
-            background: linear-gradient(135deg, var(--primary-color) 0%, #1d4ed8 100%);
-            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
-        }
-
-        .navbar-brand {
-            font-weight: 700;
-            font-size: 1.5rem;
-        }
-
-        .nav-link {
-            font-weight: 500;
-            transition: all 0.3s ease;
-            border-radius: 6px;
-            margin: 0 2px;
-        }
-
-        .nav-link:hover {
-            background-color: rgba(255,255,255,0.1);
-            transform: translateY(-1px);
-        }
-
-        .main-content {
-            min-height: calc(100vh - 200px);
-            padding: 2rem 0;
-        }
-
-        .footer-custom {
-            background-color: #1e293b;
-            color: #94a3b8;
-            padding: 2rem 0;
-            margin-top: 3rem;
-        }
-
-        .card-hover {
-            transition: all 0.3s ease;
-            border: none;
-            box-shadow: 0 2px 10px rgba(0,0,0,0.08);
-        }
-
-        .card-hover:hover {
-            transform: translateY(-5px);
-            box-shadow: 0 8px 25px rgba(0,0,0,0.15);
-        }
-
-        .btn-custom {
-            border-radius: 8px;
-            font-weight: 500;
-            padding: 0.5rem 1.5rem;
-            transition: all 0.3s ease;
-        }
-
-        .btn-custom:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
-        }
-    </style>
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
 </head>
 <body>
-    <!-- Navigation -->
-    <nav class="navbar navbar-expand-lg navbar-dark navbar-custom">
+    <nav class="navbar navbar-expand-xl navbar-dark navbar-custom" aria-label="Ana menü">
         <div class="container">
             <a class="navbar-brand" asp-controller="Home" asp-action="Index">
-                <i class="fas fa-book-open me-2"></i>Kanvas Kütüphane
+                <i class="fas fa-book-open me-2" aria-hidden="true"></i>Kanvas Kütüphane
             </a>
 
-            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav"
+                    aria-controls="navbarNav" aria-expanded="false" aria-label="Menüyü aç/kapat">
                 <span class="navbar-toggler-icon"></span>
             </button>
 
             <div class="collapse navbar-collapse" id="navbarNav">
                 <ul class="navbar-nav ms-auto">
                     <li class="nav-item">
-                        <a class="nav-link" asp-controller="Home" asp-action="Index">
-                            <i class="fas fa-home me-1"></i>Ana Sayfa
-                        </a>
-                    </li>
-                    <li class="nav-item">
                         <a class="nav-link" asp-controller="Book" asp-action="Index">
-                            <i class="fas fa-book me-1"></i>Kitaplar
+                            <i class="fas fa-book me-1" aria-hidden="true"></i>Kitaplar
                         </a>
                     </li>
-                    <li class="nav-item">
-                        <a class="nav-link" asp-controller="Member" asp-action="Index">
-                            <i class="fas fa-users me-1"></i>Üyeler
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" asp-controller="Borrowings" asp-action="Index">
-                            <i class="fas fa-exchange-alt me-1"></i>Ödünç İşlemleri
-                        </a>
-                    </li>
-                    @if (User.IsInRole("Admin"))
+                    @if (isStaff)
                     {
                         <li class="nav-item">
+                            <a class="nav-link" asp-controller="Member" asp-action="Index">
+                                <i class="fas fa-users me-1" aria-hidden="true"></i>Üyeler
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" asp-controller="Borrowings" asp-action="Index">
+                                <i class="fas fa-exchange-alt me-1" aria-hidden="true"></i>Ödünç İşlemleri
+                            </a>
+                        </li>
+                        <li class="nav-item">
                             <a class="nav-link" asp-controller="Admin" asp-action="Dashboard">
-                                <i class="fas fa-cog me-1"></i>Yönetici
+                                <i class="fas fa-chart-bar me-1" aria-hidden="true"></i>Yönetim ve Raporlar
                             </a>
                         </li>
                     }
-                    @if (User.Identity.IsAuthenticated)
+                    @if (User.IsInRole(Roles.Admin))
                     {
                         <li class="nav-item">
-                            <form asp-controller="Account" asp-action="Logout" method="post" class="d-inline">
-                                <button type="submit" class="nav-link btn btn-link text-white" style="border: none; background: none;">
-                                    <i class="fas fa-sign-out-alt me-1"></i>Çıkış (@User.Identity.Name)
-                                </button>
-                            </form>
+                            <a class="nav-link" asp-controller="Admin" asp-action="Users">
+                                <i class="fas fa-user-shield me-1" aria-hidden="true"></i>Kullanıcılar
+                            </a>
+                        </li>
+                    }
+                    @if (isSignedIn)
+                    {
+                        @if (!isStaff)
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link" asp-controller="Account" asp-action="MyBorrowings">
+                                    <i class="fas fa-bookmark me-1" aria-hidden="true"></i>Ödünçlerim
+                                </a>
+                            </li>
+                        }
+                        <li class="nav-item dropdown">
+                            <button class="nav-link dropdown-toggle btn btn-link" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                <i class="fas fa-user-circle me-1" aria-hidden="true"></i>@User.Identity!.Name
+                            </button>
+                            <ul class="dropdown-menu dropdown-menu-end">
+                                <li><a class="dropdown-item" asp-controller="Account" asp-action="ChangePassword">Şifre Değiştir</a></li>
+                                <li>
+                                    <form asp-controller="Account" asp-action="Logout" method="post">
+                                        <button type="submit" class="dropdown-item">Çıkış Yap</button>
+                                    </form>
+                                </li>
+                            </ul>
                         </li>
                     }
                     else
                     {
                         <li class="nav-item">
                             <a class="nav-link" asp-controller="Account" asp-action="Login">
-                                <i class="fas fa-sign-in-alt me-1"></i>Giriş
+                                <i class="fas fa-sign-in-alt me-1" aria-hidden="true"></i>Giriş
                             </a>
                         </li>
                         <li class="nav-item">
                             <a class="nav-link" asp-controller="Account" asp-action="Register">
-                                <i class="fas fa-user-plus me-1"></i>Kayıt
+                                <i class="fas fa-user-plus me-1" aria-hidden="true"></i>Kayıt
                             </a>
                         </li>
                     }
@@ -157,34 +101,38 @@
         </div>
     </nav>
 
-    <!-- Main Content -->
     <main class="main-content">
         <div class="container">
+            @if (TempData["SuccessMessage"] is string success)
+            {
+                <div class="alert alert-success alert-dismissible" role="status">
+                    @success
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
+                </div>
+            }
+            @if (TempData["ErrorMessage"] is string error)
+            {
+                <div class="alert alert-danger alert-dismissible" role="alert">
+                    @error
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
+                </div>
+            }
             @RenderBody()
         </div>
     </main>
 
-    <!-- Footer -->
     <footer class="footer-custom">
-        <div class="container">
-            <div class="row">
-                <div class="col-md-6">
-                    <h5><i class="fas fa-book-open me-2"></i>Kanvas Kütüphane Sistemi</h5>
-                    <p class="mb-0">Modern kütüphane yönetim sistemi</p>
-                </div>
-                <div class="col-md-6 text-md-end">
-                    <p class="mb-0">&copy; @DateTime.Now.Year - Tüm hakları saklıdır.</p>
-                    <small>Versiyon 1.0</small>
-                </div>
+        <div class="container d-flex justify-content-between flex-wrap gap-2">
+            <div>
+                <h2 class="h5"><i class="fas fa-book-open me-2" aria-hidden="true"></i>Kanvas Kütüphane Sistemi</h2>
+                <p class="mb-0">Modern kütüphane yönetim sistemi</p>
             </div>
+            <p class="mb-0">&copy; @DateTime.Now.Year - Tüm hakları saklıdır.</p>
         </div>
     </footer>
 
-    <!-- Bootstrap JS -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-    <!-- Custom JS -->
-    <script src="~/js/site.js"></script>
-
-    @RenderSection("Scripts", required: false)
+    @await RenderSectionAsync("Scripts", required: false)
+    <script src="~/js/site.js" asp-append-version="true"></script>
 </body>
 </html>

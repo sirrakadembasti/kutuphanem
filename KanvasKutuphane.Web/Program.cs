@@ -1,39 +1,36 @@
+using System.Globalization;
+using KanvasKutuphane.Business.Services;
 using KanvasKutuphane.DataAccess;
-using KanvasKutuphane.Entities; // AppUser için - Changed from KanvasKutuphane.Entities.Models
-using KanvasKutuphane.Business; // Added
-using KanvasKutuphane.Business.Services; // Added
+using KanvasKutuphane.Entities;
+using KanvasKutuphane.Web;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.AspNetCore.Builder; // Added
-using Microsoft.AspNetCore.Hosting; // Added for IsDevelopment
-using Microsoft.Extensions.Configuration; // Added for GetConnectionString
-using Microsoft.Extensions.Hosting; // Added for IsDevelopment
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Veritabanı bağlantısı
-builder.Services.AddDbContext<KanvasKutuphaneContext>(options =>
-    options.UseSqlite(builder.Configuration.GetConnectionString("DefaultConnection")));
+var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
+if (string.IsNullOrWhiteSpace(connectionString))
+    throw new InvalidOperationException("ConnectionStrings:DefaultConnection ayarı bulunamadı.");
+
+builder.Services.AddDbContext<KanvasKutuphaneContext>(options => options.UseSqlite(connectionString));
 
 // Identity servisi
-builder.Services.AddIdentity<AppUser, IdentityRole>()
+builder.Services.AddIdentity<AppUser, IdentityRole>(options =>
+    {
+        options.Password.RequireNonAlphanumeric = false;
+        options.User.RequireUniqueEmail = true;
+        options.Lockout.MaxFailedAccessAttempts = 5;
+        options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(5);
+    })
     .AddEntityFrameworkStores<KanvasKutuphaneContext>()
+    .AddErrorDescriber<TurkishIdentityErrorDescriber>()
     .AddDefaultTokenProviders();
 
-builder.Services.AddScoped<IBookService, BookManager>();
-builder.Services.AddScoped<IBorrowingService, BorrowingManager>();
-builder.Services.AddScoped<IMemberService, MemberManager>();
-builder.Services.AddScoped<IReportService, ReportService>(); // Added ReportService
-builder.Services.AddScoped<IUserService, UserService>(); // Added UserService
-builder.Services.AddScoped<IExcelExportService, ExcelExportService>(); // Added Excel Export Service
-
-builder.Services.AddScoped<IUnitOfWork, UnitOfWork>(); // UnitOfWork eklendi
-
-builder.Services.AddScoped<IBookRepository, BookRepository>();
-builder.Services.AddScoped<IBorrowingRepository, BorrowingRepository>();
-builder.Services.AddScoped<IMemberRepository, MemberRepository>();
-builder.Services.AddScoped<IUserRepository, UserRepository>(); // Added UserRepository
+// Rol değişikliği, açık oturumlarda da kısa sürede geçerli olsun.
+builder.Services.Configure<SecurityStampValidatorOptions>(options =>
+    options.ValidationInterval = TimeSpan.FromMinutes(1));
 
 builder.Services.ConfigureApplicationCookie(options =>
 {
@@ -41,53 +38,49 @@ builder.Services.ConfigureApplicationCookie(options =>
     options.AccessDeniedPath = "/Account/AccessDenied";
 });
 
-builder.Services.AddControllersWithViews();
+builder.Services.AddScoped<IBookRepository, BookRepository>();
+builder.Services.AddScoped<IMemberRepository, MemberRepository>();
+builder.Services.AddScoped<IBorrowingRepository, BorrowingRepository>();
+builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
 
-// Authorization policies - Allow anonymous access to view pages, require admin for CRUD operations
-builder.Services.AddAuthorization(options =>
+builder.Services.AddScoped<IBookService, BookManager>();
+builder.Services.AddScoped<IMemberService, MemberManager>();
+builder.Services.AddScoped<IBorrowingService, BorrowingManager>();
+builder.Services.AddScoped<IExcelExportService, ExcelExportService>();
+
+builder.Services.Configure<EmailSettings>(builder.Configuration.GetSection("EmailSettings"));
+builder.Services.AddScoped<IEmailService, EmailService>();
+
+builder.Services.AddControllersWithViews(options =>
 {
-    // No fallback policy - allow anonymous access by default
-    // Individual controllers/actions will specify their own authorization requirements
+    options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute());
+
+    var messages = options.ModelBindingMessageProvider;
+    messages.SetValueMustNotBeNullAccessor(_ => "Bu alan gereklidir.");
+    messages.SetValueIsInvalidAccessor(_ => "Girilen değer geçersiz.");
+    messages.SetAttemptedValueIsInvalidAccessor((_, field) => $"{field} için geçerli bir değer girin.");
+    messages.SetValueMustBeANumberAccessor(field => $"{field} sayı olmalıdır.");
 });
 
 var app = builder.Build();
 
-app.Urls.Add("http://localhost:5000");
-
-
-// SeedData kullanımı için app build edildikten sonra scope oluşturulmalı
 using (var scope = app.Services.CreateScope())
 {
-    var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
-    var userManager = scope.ServiceProvider.GetRequiredService<UserManager<AppUser>>();
-
-    string[] roles = { "Admin", "Kütüphaneci", "Üye" };
-
-    foreach (var role in roles)
-    {
-        if (!await roleManager.RoleExistsAsync(role))
-            await roleManager.CreateAsync(new IdentityRole(role));
-    }
-
-    // Varsayılan admin kullanıcı oluştur
-    string adminEmail = "admin@kutuphane.com";
-    string adminPassword = "Admin123!";
-
-    if (await userManager.FindByEmailAsync(adminEmail) == null)
-    {
-        var adminUser = new AppUser { UserName = adminEmail, Email = adminEmail };
-        var result = await userManager.CreateAsync(adminUser, adminPassword);
-        if (result.Succeeded)
-        {
-            await userManager.AddToRoleAsync(adminUser, "Admin");
-        }
-    }
+    await scope.ServiceProvider.GetRequiredService<KanvasKutuphaneContext>().Database.MigrateAsync();
+    await SeedData.EnsureRolesAndAdminAsync(scope.ServiceProvider);
 }
 
 if (!app.Environment.IsDevelopment())
-{
     app.UseExceptionHandler("/Home/Error");
-}
+app.UseStatusCodePagesWithReExecute("/Home/Error", "?code={0}");
+
+var culture = new CultureInfo("tr-TR");
+app.UseRequestLocalization(new RequestLocalizationOptions
+{
+    DefaultRequestCulture = new(culture),
+    SupportedCultures = [culture],
+    SupportedUICultures = [culture]
+});
 
 app.UseStaticFiles();
 app.UseRouting();

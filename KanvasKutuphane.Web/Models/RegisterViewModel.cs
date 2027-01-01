@@ -11,16 +11,16 @@ namespace KanvasKutuphane.Web.Models
 
         [Required(ErrorMessage = "Şifre gereklidir.")]
         [DataType(DataType.Password)]
-        [MinLength(6, ErrorMessage = "Şifre en az 6 karakter olmalıdır.")]
-        [RegularExpression(@"^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{6,}$",
-            ErrorMessage = "Şifre en az bir büyük harf, bir küçük harf ve bir rakam içermelidir.")]
+        [RegularExpression(PasswordRules.Pattern, ErrorMessage = PasswordRules.Message)]
         [Display(Name = "Şifre")]
         public string Password { get; set; } = string.Empty;
 
         [Required(ErrorMessage = "Şifre tekrarı gereklidir.")]
         [DataType(DataType.Password)]
-        [Compare("Password", ErrorMessage = "Şifreler eşleşmiyor.")]
+        [Compare(nameof(Password), ErrorMessage = "Şifreler eşleşmiyor.")]
         [Display(Name = "Şifre Tekrarı")]
         public string ConfirmPassword { get; set; } = string.Empty;
+
+        public bool AcceptTerms { get; set; }
     }
 }

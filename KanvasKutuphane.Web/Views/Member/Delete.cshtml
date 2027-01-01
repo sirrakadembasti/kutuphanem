@@ -1,20 +1,19 @@
-@model KanvasKutuphane.Entities.Models.Member
-
+@model Member
 @{
     ViewData["Title"] = "Üye Sil";
 }
 
-<h2 class="text-2xl font-bold mb-4 text-red-600">Üye Sil</h2>
-
-<div class="mb-4">
-    <p><strong>Ad:</strong> @Model.FirstName</p>
-    <p><strong>Soyad:</strong> @Model.LastName</p>
-    <p><strong>E-Posta:</strong> @Model.Email</p>
-    <p><strong>Telefon:</strong> @Model.Phone</p>
+<div class="row justify-content-center">
+    <div class="col-lg-6">
+        <div class="card border-danger">
+            <div class="card-body">
+                <h1 class="h3 text-danger">Üye Sil</h1>
+                <p><strong>@Model.FullName</strong> (@Model.Email) kalıcı olarak silinecek. Bu işlem geri alınamaz.</p>
+                <form asp-action="Delete" asp-route-id="@Model.Id" method="post" class="d-flex gap-2">
+                    <button type="submit" class="btn btn-danger">Üyeyi Sil</button>
+                    <a asp-action="Index" class="btn btn-secondary">İptal</a>
+                </form>
+            </div>
+        </div>
+    </div>
 </div>
-
-<form asp-action="DeleteConfirmed" method="post">
-    <input type="hidden" asp-for="Id" />
-    <button type="submit" class="bg-red-600 text-white px-4 py-2 rounded">Sil</button>
-    <a asp-action="Index" class="ml-4 text-blue-600 hover:underline">İptal</a>
-</form>

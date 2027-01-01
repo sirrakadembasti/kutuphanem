@@ -1,8 +1,7 @@
+using System.Diagnostics;
+using KanvasKutuphane.Business.Services;
+using KanvasKutuphane.Web.Models;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Authorization;
-using KanvasKutuphane.Business;
-using KanvasKutuphane.Business.Services; // IReportService için eklendi
-using System.Threading.Tasks;
 
 namespace KanvasKutuphane.Web.Controllers
 {
@@ -11,26 +10,41 @@ namespace KanvasKutuphane.Web.Controllers
         private readonly IBookService _bookService;
         private readonly IMemberService _memberService;
         private readonly IBorrowingService _borrowingService;
-        private readonly IReportService _reportService;
 
-        public HomeController(IBookService bookService, IMemberService memberService, IBorrowingService borrowingService, IReportService reportService)
+        public HomeController(IBookService bookService, IMemberService memberService, IBorrowingService borrowingService)
         {
             _bookService = bookService;
             _memberService = memberService;
             _borrowingService = borrowingService;
-            _reportService = reportService;
         }
 
-        [AllowAnonymous]
         public async Task<IActionResult> Index()
         {
             ViewBag.TotalBooks = await _bookService.GetTotalBookCountAsync();
             ViewBag.TotalMembers = await _memberService.GetTotalMemberCountAsync();
             ViewBag.ActiveLoans = await _borrowingService.GetActiveLoanCountAsync();
             ViewBag.OverdueLoans = await _borrowingService.GetOverdueLoanCountAsync();
-            ViewBag.RecentBooks = await _bookService.GetRecentBooksAsync(5); // Son 5 kitabı al
 
-            return View();
+            return View(await _bookService.GetRecentBooksAsync(5));
+        }
+
+        // Hata, belirteci eksik bir POST isteğinden de gelebilir; burada yeniden denetlenmemeli.
+        [IgnoreAntiforgeryToken]
+        [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+        public IActionResult Error(int? code)
+        {
+            var (title, message) = code switch
+            {
+                404 => ("Sayfa bulunamadı", "Aradığınız sayfa ya da kayıt yok; silinmiş veya adresi değişmiş olabilir."),
+                400 => ("İstek geçersiz", "Form süresi dolmuş olabilir. Geri dönüp sayfayı yenileyin ve tekrar deneyin."),
+                _ => ("Bir hata oluştu", "İşleminiz tamamlanamadı. Lütfen tekrar deneyin.")
+            };
+            return View(new ErrorViewModel
+            {
+                Title = title,
+                Message = message,
+                RequestId = code == null ? Activity.Current?.Id ?? HttpContext.TraceIdentifier : null
+            });
         }
     }
 }

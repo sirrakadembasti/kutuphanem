@@ -2,266 +2,93 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using KanvasKutuphane.DataAccess;
+using KanvasKutuphane.Entities.Models;
 using OfficeOpenXml;
 
 namespace KanvasKutuphane.Business.Services
 {
     public class ExcelExportService : IExcelExportService
     {
-        private readonly IUnitOfWork _unitOfWork;
+        private readonly IBookService _bookService;
+        private readonly IMemberService _memberService;
+        private readonly IBorrowingService _borrowingService;
 
-        public ExcelExportService(IUnitOfWork unitOfWork)
+        static ExcelExportService()
         {
-            _unitOfWork = unitOfWork;
-            // Set EPPlus license context
+            // EPPlus bu lisansla yalnızca ticari olmayan kullanımda ücretsizdir.
             ExcelPackage.LicenseContext = LicenseContext.NonCommercial;
         }
 
-        public async Task<byte[]> ExportMembersToExcelAsync()
+        public ExcelExportService(IBookService bookService, IMemberService memberService, IBorrowingService borrowingService)
         {
-            var membersEnumerable = await _unitOfWork.MemberRepository.GetAllAsync();
-            var members = membersEnumerable.ToList();
-
-            using var package = new ExcelPackage();
-            var worksheet = package.Workbook.Worksheets.Add("Üye Listesi");
-
-            // Headers
-            worksheet.Cells[1, 1].Value = "Üye ID";
-            worksheet.Cells[1, 2].Value = "Ad";
-            worksheet.Cells[1, 3].Value = "Soyad";
-            worksheet.Cells[1, 4].Value = "E-posta";
-            worksheet.Cells[1, 5].Value = "Telefon";
-            worksheet.Cells[1, 6].Value = "Kayıt Tarihi";
-            worksheet.Cells[1, 7].Value = "Durum";
-
-            // Style headers
-            using (var range = worksheet.Cells[1, 1, 1, 7])
-            {
-                range.Style.Font.Bold = true;
-            }
-
-            // Data
-            for (int i = 0; i < members.Count; i++)
-            {
-                var member = members[i];
-                int row = i + 2;
-
-                worksheet.Cells[row, 1].Value = member.Id;
-                worksheet.Cells[row, 2].Value = member.FirstName;
-                worksheet.Cells[row, 3].Value = member.LastName;
-                worksheet.Cells[row, 4].Value = member.Email;
-                worksheet.Cells[row, 5].Value = member.Phone ?? "Belirtilmemiş";
-                worksheet.Cells[row, 6].Value = member.JoinDate.ToString("dd.MM.yyyy");
-                worksheet.Cells[row, 7].Value = member.IsActive ? "Aktif" : "Pasif";
-            }
-
-            worksheet.Cells.AutoFitColumns();
-            return package.GetAsByteArray();
+            _bookService = bookService;
+            _memberService = memberService;
+            _borrowingService = borrowingService;
         }
 
-        public async Task<byte[]> ExportBooksToExcelAsync()
+        public async Task<byte[]> ExportMembersToExcelAsync() => CreateSheet(
+            "Üye Listesi",
+            new[] { "Üye ID", "Ad", "Soyad", "E-posta", "Telefon", "Kayıt Tarihi", "Durum" },
+            (await _memberService.GetAllAsync()).Select(m => new object[]
+            {
+                m.Id, m.FirstName, m.LastName, m.Email, m.Phone ?? "Belirtilmemiş",
+                m.JoinDate == default ? m.JoinDateText : m.JoinDate, m.IsActive ? "Aktif" : "Pasif"
+            }));
+
+        public async Task<byte[]> ExportBooksToExcelAsync() => CreateSheet(
+            "Kitap Envanteri",
+            new[] { "Kitap ID", "Başlık", "Yazar", "Tür", "Stok Miktarı", "Durum" },
+            (await _bookService.GetAllAsync()).Select(b => new object[]
+            {
+                b.Id, b.Title, b.Author, b.Genre, b.Stock, b.Stock > 0 ? "Mevcut" : "Stokta Yok"
+            }));
+
+        public async Task<byte[]> ExportBorrowedBooksToExcelAsync() =>
+            CreateBorrowingSheet("Ödünç Verilen Kitaplar", await _borrowingService.GetActiveAsync());
+
+        public async Task<byte[]> ExportLateReturnsToExcelAsync() =>
+            CreateBorrowingSheet("Geciken İadeler",
+                (await _borrowingService.GetOverdueAsync()).OrderByDescending(b => b.DaysLate));
+
+        public async Task<byte[]> ExportPopularBooksToExcelAsync(int count = 10) => CreateSheet(
+            "Popüler Kitaplar",
+            new[] { "Sıra", "Kitap Başlığı", "Yazar", "Ödünç Alınma Sayısı" },
+            (await _borrowingService.GetMostBorrowedBooksAsync(count)).Select((b, i) => new object[]
+            {
+                i + 1, b.Title, b.Author, b.BorrowCount
+            }));
+
+        private static byte[] CreateBorrowingSheet(string name, IEnumerable<Borrowing> borrowings) => CreateSheet(
+            name,
+            new[] { "Ödünç ID", "Kitap Başlığı", "Üye Adı", "Ödünç Tarihi", "Teslim Tarihi", "Gecikme (Gün)", "Durum" },
+            borrowings.Select(b => new object[]
+            {
+                b.Id, b.Book.Title, b.Member.FullName, b.BorrowDate.Date, b.DueDate.Date, b.DaysLate, b.StatusText
+            }));
+
+        private static byte[] CreateSheet(string name, string[] headers, IEnumerable<object[]> rows)
         {
-            var booksEnumerable = await _unitOfWork.BookRepository.GetAllAsync();
-            var books = booksEnumerable.ToList();
-
             using var package = new ExcelPackage();
-            var worksheet = package.Workbook.Worksheets.Add("Kitap Envanteri");
+            var sheet = package.Workbook.Worksheets.Add(name);
 
-            // Headers
-            worksheet.Cells[1, 1].Value = "Kitap ID";
-            worksheet.Cells[1, 2].Value = "Başlık";
-            worksheet.Cells[1, 3].Value = "Yazar";
-            worksheet.Cells[1, 4].Value = "Tür";
-            worksheet.Cells[1, 5].Value = "Stok Miktarı";
-            worksheet.Cells[1, 6].Value = "Durum";
+            for (var column = 0; column < headers.Length; column++)
+                sheet.Cells[1, column + 1].Value = headers[column];
+            sheet.Cells[1, 1, 1, headers.Length].Style.Font.Bold = true;
 
-            // Style headers
-            using (var range = worksheet.Cells[1, 1, 1, 6])
+            var row = 2;
+            foreach (var values in rows)
             {
-                range.Style.Font.Bold = true;
-            }
-
-            // Data
-            for (int i = 0; i < books.Count; i++)
-            {
-                var book = books[i];
-                int row = i + 2;
-
-                worksheet.Cells[row, 1].Value = book.Id;
-                worksheet.Cells[row, 2].Value = book.Title;
-                worksheet.Cells[row, 3].Value = book.Author;
-                worksheet.Cells[row, 4].Value = book.Genre ?? "Belirtilmemiş";
-                worksheet.Cells[row, 5].Value = book.Stock;
-                worksheet.Cells[row, 6].Value = book.Stock > 0 ? "Mevcut" : "Stokta Yok";
-            }
-
-            worksheet.Cells.AutoFitColumns();
-            return package.GetAsByteArray();
-        }
-
-        public async Task<byte[]> ExportBorrowedBooksToExcelAsync()
-        {
-            var borrowingsEnumerable = await _unitOfWork.BorrowingRepository.GetAllAsync();
-            var activeBorrowings = borrowingsEnumerable.Where(b => !b.ReturnDate.HasValue).ToList();
-
-            using var package = new ExcelPackage();
-            var worksheet = package.Workbook.Worksheets.Add("Ödünç Verilen Kitaplar");
-
-            // Headers
-            worksheet.Cells[1, 1].Value = "Ödünç ID";
-            worksheet.Cells[1, 2].Value = "Kitap Başlığı";
-            worksheet.Cells[1, 3].Value = "Üye Adı";
-            worksheet.Cells[1, 4].Value = "Ödünç Tarihi";
-            worksheet.Cells[1, 5].Value = "Teslim Tarihi";
-            worksheet.Cells[1, 6].Value = "Durum";
-            worksheet.Cells[1, 7].Value = "Gecikme (Gün)";
-
-            // Style headers
-            using (var range = worksheet.Cells[1, 1, 1, 7])
-            {
-                range.Style.Font.Bold = true;
-            }
-
-            // Data
-            for (int i = 0; i < activeBorrowings.Count; i++)
-            {
-                var borrowing = activeBorrowings[i];
-                int row = i + 2;
-
-                var book = await _unitOfWork.BookRepository.GetByIdAsync(borrowing.BookId);
-                var member = await _unitOfWork.MemberRepository.GetByIdAsync(borrowing.MemberId);
-
-                worksheet.Cells[row, 1].Value = borrowing.Id;
-                worksheet.Cells[row, 2].Value = book?.Title ?? "Bilinmeyen Kitap";
-                worksheet.Cells[row, 3].Value = member != null ? $"{member.FirstName} {member.LastName}" : "Bilinmeyen Üye";
-                worksheet.Cells[row, 4].Value = borrowing.BorrowDate.ToString("dd.MM.yyyy");
-                worksheet.Cells[row, 5].Value = borrowing.DueDate?.ToString("dd.MM.yyyy") ?? "Belirtilmemiş";
-                
-                var isLate = borrowing.DueDate.HasValue && borrowing.DueDate.Value < DateTime.Now;
-                worksheet.Cells[row, 6].Value = isLate ? "Gecikmiş" : "Normal";
-                
-                if (isLate && borrowing.DueDate.HasValue)
+                for (var column = 0; column < values.Length; column++)
                 {
-                    var daysLate = (DateTime.Now - borrowing.DueDate.Value).Days;
-                    worksheet.Cells[row, 7].Value = daysLate;
+                    var cell = sheet.Cells[row, column + 1];
+                    cell.Value = values[column];
+                    if (values[column] is DateTime)
+                        cell.Style.Numberformat.Format = "dd.mm.yyyy";
                 }
-                else
-                {
-                    worksheet.Cells[row, 7].Value = 0;
-                }
+                row++;
             }
 
-            worksheet.Cells.AutoFitColumns();
-            return package.GetAsByteArray();
-        }
-
-        public async Task<byte[]> ExportPopularBooksToExcelAsync(int count = 10)
-        {
-            var borrowingsEnumerable = await _unitOfWork.BorrowingRepository.GetAllAsync();
-            var bookBorrowCounts = borrowingsEnumerable
-                .GroupBy(b => b.BookId)
-                .Select(g => new { BookId = g.Key, Count = g.Count() })
-                .OrderByDescending(x => x.Count)
-                .Take(count)
-                .ToList();
-
-            using var package = new ExcelPackage();
-            var worksheet = package.Workbook.Worksheets.Add("Popüler Kitaplar");
-
-            // Headers
-            worksheet.Cells[1, 1].Value = "Sıra";
-            worksheet.Cells[1, 2].Value = "Kitap Başlığı";
-            worksheet.Cells[1, 3].Value = "Yazar";
-            worksheet.Cells[1, 4].Value = "Ödünç Alınma Sayısı";
-            worksheet.Cells[1, 5].Value = "Popülerlik Seviyesi";
-
-            // Style headers
-            using (var range = worksheet.Cells[1, 1, 1, 5])
-            {
-                range.Style.Font.Bold = true;
-            }
-
-            // Data
-            for (int i = 0; i < bookBorrowCounts.Count; i++)
-            {
-                var item = bookBorrowCounts[i];
-                int row = i + 2;
-
-                var book = await _unitOfWork.BookRepository.GetByIdAsync(item.BookId);
-
-                worksheet.Cells[row, 1].Value = i + 1;
-                worksheet.Cells[row, 2].Value = book?.Title ?? "Bilinmeyen Kitap";
-                worksheet.Cells[row, 3].Value = book?.Author ?? "Bilinmeyen Yazar";
-                worksheet.Cells[row, 4].Value = item.Count;
-                
-                var popularityLevel = item.Count switch
-                {
-                    >= 20 => "Çok Popüler",
-                    >= 10 => "Popüler",
-                    >= 5 => "Orta",
-                    _ => "Az"
-                };
-                worksheet.Cells[row, 5].Value = popularityLevel;
-            }
-
-            worksheet.Cells.AutoFitColumns();
-            return package.GetAsByteArray();
-        }
-
-        public async Task<byte[]> ExportLateReturnsToExcelAsync()
-        {
-            var borrowingsEnumerable = await _unitOfWork.BorrowingRepository.GetAllAsync();
-            var lateReturns = borrowingsEnumerable
-                .Where(b => b.DueDate.HasValue && b.DueDate.Value < DateTime.Now && !b.ReturnDate.HasValue)
-                .OrderBy(b => b.DueDate)
-                .ToList();
-
-            using var package = new ExcelPackage();
-            var worksheet = package.Workbook.Worksheets.Add("Geciken İadeler");
-
-            // Headers
-            worksheet.Cells[1, 1].Value = "Ödünç ID";
-            worksheet.Cells[1, 2].Value = "Kitap Başlığı";
-            worksheet.Cells[1, 3].Value = "Üye Adı";
-            worksheet.Cells[1, 4].Value = "Ödünç Tarihi";
-            worksheet.Cells[1, 5].Value = "Teslim Tarihi";
-            worksheet.Cells[1, 6].Value = "Gecikme (Gün)";
-            worksheet.Cells[1, 7].Value = "Durum";
-
-            // Style headers
-            using (var range = worksheet.Cells[1, 1, 1, 7])
-            {
-                range.Style.Font.Bold = true;
-            }
-
-            // Data
-            for (int i = 0; i < lateReturns.Count; i++)
-            {
-                var borrowing = lateReturns[i];
-                int row = i + 2;
-
-                var book = await _unitOfWork.BookRepository.GetByIdAsync(borrowing.BookId);
-                var member = await _unitOfWork.MemberRepository.GetByIdAsync(borrowing.MemberId);
-                var daysLate = (DateTime.Now - borrowing.DueDate!.Value).Days;
-
-                worksheet.Cells[row, 1].Value = borrowing.Id;
-                worksheet.Cells[row, 2].Value = book?.Title ?? "Bilinmeyen Kitap";
-                worksheet.Cells[row, 3].Value = member != null ? $"{member.FirstName} {member.LastName}" : "Bilinmeyen Üye";
-                worksheet.Cells[row, 4].Value = borrowing.BorrowDate.ToString("dd.MM.yyyy");
-                worksheet.Cells[row, 5].Value = borrowing.DueDate.Value.ToString("dd.MM.yyyy");
-                worksheet.Cells[row, 6].Value = daysLate;
-                
-                var status = daysLate switch
-                {
-                    <= 3 => "Az Gecikmiş",
-                    <= 7 => "Gecikmiş",
-                    _ => "Çok Gecikmiş"
-                };
-                worksheet.Cells[row, 7].Value = status;
-            }
-
-            worksheet.Cells.AutoFitColumns();
+            sheet.Cells.AutoFitColumns();
             return package.GetAsByteArray();
         }
     }

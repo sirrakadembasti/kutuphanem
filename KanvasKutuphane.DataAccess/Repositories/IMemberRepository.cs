@@ -1,16 +1,19 @@
 using KanvasKutuphane.Entities.Models;
+using System;
 using System.Collections.Generic;
+using System.Linq.Expressions;
 using System.Threading.Tasks;
 
 namespace KanvasKutuphane.DataAccess
 {
     public interface IMemberRepository
     {
-        Task<IEnumerable<Member>> GetAllAsync();
+        Task<List<Member>> GetAllAsync();
         Task<Member> GetByIdAsync(int id);
-        Task AddAsync(Member member);
-        Task UpdateAsync(Member member);
-        Task DeleteAsync(int id);
-        Task<int> CountAsync(System.Linq.Expressions.Expression<System.Func<Member, bool>> predicate);
+        Task<Member> FindAsync(Expression<Func<Member, bool>> predicate);
+        Task<int> CountAsync();
+        Task<int> CountAsync(Expression<Func<Member, bool>> predicate);
+        void Add(Member member);
+        void Remove(Member member);
     }
 }

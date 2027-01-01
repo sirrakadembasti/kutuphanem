@@ -1,93 +1,39 @@
-using System;
 using System.Threading.Tasks;
-// using KanvasKutuphane.DataAccess.Repositories; // Repository sınıfları için
+using KanvasKutuphane.Entities;
+using Microsoft.EntityFrameworkCore;
 
 namespace KanvasKutuphane.DataAccess
 {
     public class UnitOfWork : IUnitOfWork
     {
         private readonly KanvasKutuphaneContext _context;
-        private IBookRepository _bookRepository;
-        private IMemberRepository _memberRepository;
-        private IBorrowingRepository _borrowingRepository;
-        // private IUserRepository _userRepository; // Eğer varsa - Kaldırıldı
 
-        public UnitOfWork(KanvasKutuphaneContext context)
+        public UnitOfWork(
+            KanvasKutuphaneContext context,
+            IBookRepository bookRepository,
+            IMemberRepository memberRepository,
+            IBorrowingRepository borrowingRepository)
         {
             _context = context;
+            BookRepository = bookRepository;
+            MemberRepository = memberRepository;
+            BorrowingRepository = borrowingRepository;
         }
 
-        public IBookRepository BookRepository
+        public IBookRepository BookRepository { get; }
+        public IMemberRepository MemberRepository { get; }
+        public IBorrowingRepository BorrowingRepository { get; }
+
+        public async Task SaveAsync()
         {
-            get
+            try
             {
-                if (_bookRepository == null)
-                {
-                    _bookRepository = new BookRepository(_context);
-                }
-                return _bookRepository;
+                await _context.SaveChangesAsync();
             }
-        }
-
-        public IMemberRepository MemberRepository
-        {
-            get
+            catch (DbUpdateConcurrencyException)
             {
-                if (_memberRepository == null)
-                {
-                    _memberRepository = new MemberRepository(_context);
-                }
-                return _memberRepository;
+                throw new BusinessRuleException("Kayıt bu sırada başka bir işlemle değişti. Lütfen tekrar deneyin.");
             }
-        }
-
-        public IBorrowingRepository BorrowingRepository
-        {
-            get
-            {
-                if (_borrowingRepository == null)
-                {
-                    _borrowingRepository = new BorrowingRepository(_context);
-                }
-                return _borrowingRepository;
-            }
-        }
-
-        // public IUserRepository UserRepository // Kaldırıldı
-        // {
-        //     get
-        //     {
-        //         if (_userRepository == null)
-        //         {
-        //             _userRepository = new UserRepository(_context);
-        //         }
-        //         return _userRepository;
-        //     }
-        // }
-
-        public async Task<int> SaveAsync()
-        {
-            return await _context.SaveChangesAsync();
-        }
-
-        private bool disposed = false;
-
-        protected virtual void Dispose(bool disposing)
-        {
-            if (!this.disposed)
-            {
-                if (disposing)
-                {
-                    _context.Dispose();
-                }
-            }
-            this.disposed = true;
-        }
-
-        public void Dispose()
-        {
-            Dispose(true);
-            GC.SuppressFinalize(this);
         }
     }
 }

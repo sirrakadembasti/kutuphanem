@@ -1,88 +1,114 @@
-using KanvasKutuphane.Business; // Added
-using KanvasKutuphane.Entities.Models;
+using KanvasKutuphane.Business.Services;
+using KanvasKutuphane.Entities;
+using KanvasKutuphane.Web.Models;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
-using System.Threading.Tasks;
+using Microsoft.AspNetCore.Mvc.Rendering;
 
 namespace KanvasKutuphane.Web.Controllers
 {
+    [Authorize(Roles = Roles.Staff)]
     public class MemberController : Controller
     {
         private readonly IMemberService _memberService;
+        private readonly UserManager<AppUser> _userManager;
 
-        public MemberController(IMemberService memberService)
+        public MemberController(IMemberService memberService, UserManager<AppUser> userManager)
         {
             _memberService = memberService;
+            _userManager = userManager;
         }
 
-        [AllowAnonymous]
-        public IActionResult Index()
-        {
-            var members = _memberService.GetAll();
-            return View(members);
-        }
+        public async Task<IActionResult> Index() => View(await _memberService.GetAllAsync());
 
-        [AllowAnonymous]
-        public IActionResult Details(int id)
+        public async Task<IActionResult> Details(int id)
         {
-            var member = _memberService.GetById(id);
+            var member = await _memberService.GetByIdAsync(id);
             if (member == null) return NotFound();
+
+            if (member.AppUserId != null)
+                ViewBag.AccountEmail = (await _userManager.FindByIdAsync(member.AppUserId))?.Email;
             return View(member);
         }
 
         [HttpGet]
-        [Authorize(Roles = "Admin")]
-        public IActionResult Create()
+        public Task<IActionResult> Create() => FormAsync(new MemberFormViewModel { JoinDate = DateTime.Today });
+
+        [HttpPost]
+        public Task<IActionResult> Create(MemberFormViewModel model) =>
+            SaveAsync(model, m => _memberService.AddAsync(m.ToMember()), "eklendi");
+
+        [HttpGet]
+        public async Task<IActionResult> Edit(int id)
         {
-            return View();
+            var member = await _memberService.GetByIdAsync(id);
+            return member == null ? NotFound() : await FormAsync(MemberFormViewModel.From(member));
         }
 
         [HttpPost]
-        [Authorize(Roles = "Admin")]
-        public IActionResult Create(Member member)
-        {
-            if (!ModelState.IsValid)
-                return View(member);
-
-            _memberService.Add(member);
-            return RedirectToAction(nameof(Index));
-        }
+        public Task<IActionResult> Edit(MemberFormViewModel model) =>
+            SaveAsync(model, m => _memberService.UpdateAsync(m.ToMember()), "güncellendi");
 
         [HttpGet]
-        [Authorize(Roles = "Admin")]
-        public IActionResult Edit(int id)
+        [Authorize(Roles = Roles.Admin)]
+        public async Task<IActionResult> Delete(int id)
         {
-            var member = _memberService.GetById(id);
-            if (member == null) return NotFound();
-            return View(member);
-        }
-
-        [HttpPost]
-        [Authorize(Roles = "Admin")]
-        public IActionResult Edit(Member member)
-        {
-            if (!ModelState.IsValid)
-                return View(member);
-
-            _memberService.Update(member);
-            return RedirectToAction(nameof(Index));
-        }
-
-        [HttpGet]
-        [Authorize(Roles = "Admin")]
-        public IActionResult Delete(int id)
-        {
-            var member = _memberService.GetById(id);
-            if (member == null) return NotFound();
-            return View(member);
+            var member = await _memberService.GetByIdAsync(id);
+            return member == null ? NotFound() : View(member);
         }
 
         [HttpPost, ActionName("Delete")]
-        [Authorize(Roles = "Admin")]
-        public IActionResult DeleteConfirmed(int id)
+        [Authorize(Roles = Roles.Admin)]
+        public async Task<IActionResult> DeleteConfirmed(int id)
         {
-            _memberService.Delete(id);
+            try
+            {
+                await _memberService.DeleteAsync(id);
+                TempData["SuccessMessage"] = "Üye silindi.";
+            }
+            catch (BusinessRuleException ex)
+            {
+                TempData["ErrorMessage"] = ex.Message;
+            }
             return RedirectToAction(nameof(Index));
+        }
+
+        private async Task<IActionResult> SaveAsync(MemberFormViewModel model, Func<MemberFormViewModel, Task> save, string result)
+        {
+            if (model.AppUserId != null && await _userManager.FindByIdAsync(model.AppUserId) == null)
+                ModelState.AddModelError(nameof(model.AppUserId), "Seçilen kullanıcı hesabı bulunamadı.");
+
+            if (!ModelState.IsValid)
+                return await FormAsync(model);
+
+            try
+            {
+                await save(model);
+            }
+            catch (BusinessRuleException ex)
+            {
+                ModelState.AddModelError("", ex.Message);
+                return await FormAsync(model);
+            }
+
+            TempData["SuccessMessage"] = $"{model.FirstName} {model.LastName} {result}.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        private async Task<IActionResult> FormAsync(MemberFormViewModel model)
+        {
+            // Yalnızca üye rolündeki ve başka üyeye bağlı olmayan hesaplar seçilebilir.
+            var linked = (await _memberService.GetAllAsync())
+                .Where(m => m.AppUserId != null && m.Id != model.Id)
+                .Select(m => m.AppUserId)
+                .ToHashSet();
+            var accounts = (await _userManager.GetUsersInRoleAsync(Roles.Member))
+                .Where(u => !linked.Contains(u.Id))
+                .OrderBy(u => u.Email);
+
+            ViewBag.Accounts = new SelectList(accounts, nameof(AppUser.Id), nameof(AppUser.Email));
+            return View(model);
         }
     }
 }

@@ -1,0 +1,8 @@
+**/bin
+**/obj
+**/*.db
+**/*.db-*
+**/*.db.bak
+.git
+.vs
+KanvasKutuphane.Tests

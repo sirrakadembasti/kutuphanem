@@ -1,20 +1,26 @@
-@model KanvasKutuphane.Entities.Models.Borrowing
-
+@model Borrowing
 @{
-    ViewData["Title"] = "Ödünç Sil";
+    ViewData["Title"] = "Ödünç Kaydını Sil";
 }
 
-<h2 class="text-2xl font-bold mb-4 text-red-600">Ödünç İşlemini Sil</h2>
-
-<div class="mb-4">
-    <p><strong>Üye:</strong> @Model.Member.FirstName @Model.Member.LastName</p>
-    <p><strong>Kitap:</strong> @Model.Book.Title</p>
-    <p><strong>Alış Tarihi:</strong> @Model.BorrowDate.ToShortDateString()</p>
-    <p><strong>Teslim Tarihi:</strong> @(Model.DueDate.HasValue ? Model.DueDate.Value.ToShortDateString() : "Belirtilmemiş")</p>
+<div class="row justify-content-center">
+    <div class="col-lg-6">
+        <div class="card border-danger">
+            <div class="card-body">
+                <h1 class="h3 text-danger">Ödünç Kaydını Sil</h1>
+                <p>
+                    <strong>@Model.Member.FullName</strong> adlı üyenin <strong>@Model.Book.Title</strong> ödünç kaydı
+                    (@Model.BorrowDate.ToString("dd.MM.yyyy")) kalıcı olarak silinecek. Bu işlem geri alınamaz.
+                </p>
+                @if (!Model.IsReturned)
+                {
+                    <p class="text-muted">Kitap henüz iade edilmemiş. Kayıt silinince 1 adet stoğa eklenir.</p>
+                }
+                <form asp-action="Delete" asp-route-id="@Model.Id" method="post" class="d-flex gap-2">
+                    <button type="submit" class="btn btn-danger">Kaydı Sil</button>
+                    <a asp-action="Index" class="btn btn-secondary">İptal</a>
+                </form>
+            </div>
+        </div>
+    </div>
 </div>
-
-<form asp-action="DeleteConfirmed" method="post">
-    <input type="hidden" asp-for="Id" />
-    <button type="submit" class="bg-red-600 text-white px-4 py-2 rounded">Sil</button>
-    <a asp-action="Index" class="ml-4 text-blue-600 hover:underline">İptal</a>
-</form>

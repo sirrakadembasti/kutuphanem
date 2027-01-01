@@ -1,11 +1,12 @@
-using KanvasKutuphane.Business; // Added
+using KanvasKutuphane.Business.Services;
+using KanvasKutuphane.Entities;
 using KanvasKutuphane.Entities.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using System.Threading.Tasks;
 
 namespace KanvasKutuphane.Web.Controllers
 {
+    [Authorize(Roles = Roles.Staff)]
     public class BookController : Controller
     {
         private readonly IBookService _bookService;
@@ -16,73 +17,80 @@ namespace KanvasKutuphane.Web.Controllers
         }
 
         [AllowAnonymous]
-        public IActionResult Index()
-        {
-            var books = _bookService.GetAll();
-            return View(books);
-        }
+        public async Task<IActionResult> Index() => View(await _bookService.GetAllAsync());
 
         [AllowAnonymous]
-        public IActionResult Details(int id)
-        {
-            var book = _bookService.GetById(id);
-            if (book == null) return NotFound();
-            return View(book);
-        }
+        public Task<IActionResult> Details(int id) => ViewBookAsync(id);
 
         [HttpGet]
-        [Authorize(Roles = "Admin")]
-        public IActionResult Create()
-        {
-            return View();
-        }
+        public IActionResult Create() => View(new Book { Stock = 1 });
 
         [HttpPost]
-        [Authorize(Roles = "Admin")]
-        public IActionResult Create(Book book)
+        public async Task<IActionResult> Create(Book book)
         {
             if (!ModelState.IsValid)
                 return View(book);
 
-            _bookService.Add(book);
+            await _bookService.AddAsync(book);
+            TempData["SuccessMessage"] = $"\"{book.Title}\" eklendi.";
             return RedirectToAction(nameof(Index));
         }
 
         [HttpGet]
-        [Authorize(Roles = "Admin")]
-        public IActionResult Edit(int id)
+        public async Task<IActionResult> Edit(int id)
         {
-            var book = _bookService.GetById(id);
+            var book = await _bookService.GetByIdAsync(id);
             if (book == null) return NotFound();
+
+            ViewBag.OriginalStock = book.Stock;
             return View(book);
         }
 
         [HttpPost]
-        [Authorize(Roles = "Admin")]
-        public IActionResult Edit(Book book)
+        public async Task<IActionResult> Edit(Book book, int originalStock)
         {
-            if (!ModelState.IsValid)
-                return View(book);
+            if (ModelState.IsValid)
+            {
+                try
+                {
+                    await _bookService.UpdateAsync(book, originalStock);
+                    TempData["SuccessMessage"] = $"\"{book.Title}\" güncellendi.";
+                    return RedirectToAction(nameof(Index));
+                }
+                catch (BusinessRuleException ex)
+                {
+                    ModelState.AddModelError("", ex.Message);
+                }
+            }
 
-            _bookService.Update(book);
-            return RedirectToAction(nameof(Index));
+            ViewBag.OriginalStock = originalStock;
+            return View(book);
         }
 
         [HttpGet]
-        [Authorize(Roles = "Admin")]
-        public IActionResult Delete(int id)
-        {
-            var book = _bookService.GetById(id);
-            if (book == null) return NotFound();
-            return View(book);
-        }
+        [Authorize(Roles = Roles.Admin)]
+        public Task<IActionResult> Delete(int id) => ViewBookAsync(id);
 
         [HttpPost, ActionName("Delete")]
-        [Authorize(Roles = "Admin")]
-        public IActionResult DeleteConfirmed(int id)
+        [Authorize(Roles = Roles.Admin)]
+        public async Task<IActionResult> DeleteConfirmed(int id)
         {
-            _bookService.Delete(id);
+            try
+            {
+                await _bookService.DeleteAsync(id);
+                TempData["SuccessMessage"] = "Kitap silindi.";
+            }
+            catch (BusinessRuleException ex)
+            {
+                TempData["ErrorMessage"] = ex.Message;
+            }
             return RedirectToAction(nameof(Index));
+        }
+
+        private async Task<IActionResult> ViewBookAsync(int id)
+        {
+            var book = await _bookService.GetByIdAsync(id);
+            return book == null ? NotFound() : View(book);
         }
     }
 }

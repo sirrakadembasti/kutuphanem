@@ -1,7 +1,8 @@
-
 using KanvasKutuphane.Entities.Models;
 using Microsoft.EntityFrameworkCore;
+using System;
 using System.Collections.Generic;
+using System.Linq.Expressions;
 using System.Threading.Tasks;
 
 namespace KanvasKutuphane.DataAccess
@@ -10,47 +11,26 @@ namespace KanvasKutuphane.DataAccess
     {
         private readonly KanvasKutuphaneContext _context;
 
-
         public MemberRepository(KanvasKutuphaneContext context)
         {
             _context = context;
         }
 
-        public async Task<IEnumerable<Member>> GetAllAsync()
-        {
-            return await _context.Members.ToListAsync();
-        }
+        public Task<List<Member>> GetAllAsync() =>
+            _context.Members.AsNoTracking().ToListAsync();
 
-        public async Task<Member> GetByIdAsync(int id)
-        {
-            return await _context.Members.FindAsync(id);
-        }
+        public async Task<Member> GetByIdAsync(int id) => await _context.Members.FindAsync(id);
 
-        public async Task AddAsync(Member member)
-        {
-            _context.Members.Add(member);
-            await _context.SaveChangesAsync();
-        }
+        public Task<Member> FindAsync(Expression<Func<Member, bool>> predicate) =>
+            _context.Members.AsNoTracking().FirstOrDefaultAsync(predicate);
 
-        public async Task UpdateAsync(Member member)
-        {
-            _context.Members.Update(member);
-            await _context.SaveChangesAsync();
-        }
+        public Task<int> CountAsync() => _context.Members.CountAsync();
 
-        public async Task DeleteAsync(int id)
-        {
-            var member = await _context.Members.FindAsync(id);
-            if (member != null)
-            {
-                _context.Members.Remove(member);
-                await _context.SaveChangesAsync();
-            }
-        }
+        public Task<int> CountAsync(Expression<Func<Member, bool>> predicate) =>
+            _context.Members.CountAsync(predicate);
 
-        public async Task<int> CountAsync(System.Linq.Expressions.Expression<System.Func<Member, bool>> predicate)
-        {
-            return await _context.Members.CountAsync(predicate);
-        }
+        public void Add(Member member) => _context.Members.Add(member);
+
+        public void Remove(Member member) => _context.Members.Remove(member);
     }
 }

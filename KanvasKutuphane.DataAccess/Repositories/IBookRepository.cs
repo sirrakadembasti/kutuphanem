@@ -6,11 +6,11 @@ namespace KanvasKutuphane.DataAccess
 {
     public interface IBookRepository
     {
-        Task<IEnumerable<Book>> GetAllAsync();
+        Task<List<Book>> GetAllAsync();
+        Task<List<Book>> GetRecentAsync(int count);
         Task<Book> GetByIdAsync(int id);
-        Task AddAsync(Book book);
-        Task UpdateAsync(Book book);
-        Task DeleteAsync(int id);
         Task<int> CountAsync();
+        void Add(Book book);
+        void Remove(Book book);
     }
 }

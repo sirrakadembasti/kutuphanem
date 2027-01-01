@@ -1,0 +1,17 @@
+@model Borrowing
+@{
+    var badge = Model.IsReturned ? "bg-success"
+        : Model.DaysLate > 14 ? "bg-danger"
+        : Model.DaysLate > 0 ? "bg-warning text-dark"
+        : "bg-primary";
+}
+<span class="badge @badge">@Model.StatusText</span>
+@if (Model.IsOverdue)
+{
+    <br><small class="text-danger">@Model.DaysLate gün gecikti</small>
+}
+else if (!Model.IsReturned)
+{
+    var daysLeft = (Model.DueDate.Date - DateTime.Today).Days;
+    <br><small class="text-muted">@(daysLeft == 0 ? "Bugün teslim" : $"{daysLeft} gün kaldı")</small>
+}

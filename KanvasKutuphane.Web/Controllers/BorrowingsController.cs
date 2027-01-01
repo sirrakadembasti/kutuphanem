@@ -1,117 +1,193 @@
-using KanvasKutuphane.Business; // Added
-using KanvasKutuphane.Entities.Models;
+using KanvasKutuphane.Business.Services;
+using KanvasKutuphane.Entities;
+using KanvasKutuphane.Web.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using System;
+using Microsoft.AspNetCore.Mvc.Rendering;
 
 namespace KanvasKutuphane.Web.Controllers
 {
+    [Authorize(Roles = Roles.Staff)]
     public class BorrowingsController : Controller
     {
         private readonly IBorrowingService _borrowingService;
         private readonly IBookService _bookService;
         private readonly IMemberService _memberService;
+        private readonly IEmailService _emailService;
+        private readonly ILogger<BorrowingsController> _logger;
 
         public BorrowingsController(
             IBorrowingService borrowingService,
             IBookService bookService,
-            IMemberService memberService)
+            IMemberService memberService,
+            IEmailService emailService,
+            ILogger<BorrowingsController> logger)
         {
             _borrowingService = borrowingService;
             _bookService = bookService;
             _memberService = memberService;
+            _emailService = emailService;
+            _logger = logger;
         }
 
-        [AllowAnonymous]
-        public IActionResult Index()
-        {
-            var list = _borrowingService.GetAll();
-            return View(list);
-        }
+        public async Task<IActionResult> Index() => View(await _borrowingService.GetAllAsync());
 
         [HttpGet]
-        [Authorize(Roles = "Admin")]
-        public IActionResult Create()
+        public Task<IActionResult> Create(int? bookId, int? memberId) => LendFormAsync(new LendViewModel
         {
-            ViewBag.Books = _bookService.GetAll();
-            ViewBag.Members = _memberService.GetAll();
-            return View();
-        }
+            BookId = bookId,
+            MemberId = memberId,
+            DueDate = DateTime.Today.AddDays(BorrowingManager.DefaultLoanDays)
+        });
 
         [HttpPost]
-        [Authorize(Roles = "Admin")]
-        public IActionResult Create(Borrowing borrowing)
+        public async Task<IActionResult> Create(LendViewModel model)
         {
             if (!ModelState.IsValid)
+                return await LendFormAsync(model);
+
+            try
             {
-                ViewBag.Books = _bookService.GetAll();
-                ViewBag.Members = _memberService.GetAll();
-                return View(borrowing);
+                await _borrowingService.LendAsync(model.BookId!.Value, model.MemberId!.Value, model.DueDate!.Value);
+            }
+            catch (BusinessRuleException ex)
+            {
+                ModelState.AddModelError("", ex.Message);
+                return await LendFormAsync(model);
             }
 
-            borrowing.BorrowDate = DateTime.Now;
-            borrowing.DueDate = borrowing.BorrowDate.AddDays(14); // 2 hafta
-            _borrowingService.Add(borrowing);
-
-            // stok azaltma işlemi
-            var book = _bookService.GetById(borrowing.BookId);
-            if (book != null && book.Stock > 0)
-            {
-                book.Stock -= 1;
-                _bookService.Update(book);
-            }
-
+            TempData["SuccessMessage"] = "Kitap ödünç verildi.";
             return RedirectToAction(nameof(Index));
         }
 
-        [HttpGet]
-        [Authorize(Roles = "Admin")]
-        public IActionResult Edit(int id)
+        [HttpPost]
+        public async Task<IActionResult> Return(int id, string? returnUrl)
         {
-            var borrowing = _borrowingService.GetById(id);
-            if (borrowing == null) return NotFound();
-            return View(borrowing);
+            await TryAsync(() => _borrowingService.ReturnAsync(id), "Kitap iade alındı.");
+            return BackTo(returnUrl);
         }
 
         [HttpPost]
-        [Authorize(Roles = "Admin")]
-        public IActionResult Edit(Borrowing borrowing)
+        public async Task<IActionResult> SendReminder(int id)
         {
-            if (!ModelState.IsValid) return View(borrowing);
+            var borrowing = await _borrowingService.GetByIdAsync(id);
+            if (borrowing == null) return NotFound();
 
-            // iade kontrolü
-            var existing = _borrowingService.GetById(borrowing.Id);
-            if (existing != null && existing.ReturnDate == null && borrowing.ReturnDate != null)
+            if (!borrowing.IsOverdue)
             {
-                // stok artırma
-                var book = _bookService.GetById(existing.BookId);
-                if (book != null)
+                TempData["ErrorMessage"] = "Bu ödünç gecikmiş değil; hatırlatma gönderilmedi.";
+            }
+            else if (!_emailService.IsConfigured)
+            {
+                TempData["ErrorMessage"] = "E-posta ayarları yapılmadığı için hatırlatma gönderilemedi.";
+            }
+            else
+            {
+                try
                 {
-                    book.Stock += 1;
-                    _bookService.Update(book);
+                    await _emailService.SendAsync(
+                        borrowing.Member.Email,
+                        "Kitap iade hatırlatması",
+                        $"Sayın {borrowing.Member.FullName},\n\n" +
+                        $"Ödünç aldığınız \"{borrowing.Book.Title}\" kitabının teslim tarihi {borrowing.DueDate:dd.MM.yyyy} idi " +
+                        $"({borrowing.DaysLate} gün gecikti). Kitabı en kısa sürede iade etmenizi rica ederiz.\n\nKanvas Kütüphane");
+                    TempData["SuccessMessage"] = $"{borrowing.Member.FullName} adlı üyeye hatırlatma gönderildi.";
+                }
+                catch (Exception ex) when (ex is System.Net.Mail.SmtpException or FormatException)
+                {
+                    _logger.LogError(ex, "Hatırlatma gönderilemedi (ödünç {BorrowingId})", id);
+                    TempData["ErrorMessage"] = "Hatırlatma gönderilemedi. E-posta ayarlarını kontrol edin.";
                 }
             }
 
-            _borrowingService.Update(borrowing);
-            return RedirectToAction(nameof(Index));
+            return RedirectToAction("LateReturns", "Report");
         }
 
         [HttpGet]
-        [Authorize(Roles = "Admin")]
-        public IActionResult Delete(int id)
+        public async Task<IActionResult> Edit(int id)
         {
-            var borrowing = _borrowingService.GetById(id);
+            var borrowing = await _borrowingService.GetByIdAsync(id);
             if (borrowing == null) return NotFound();
-            return View(borrowing);
+
+            ViewBag.Borrowing = borrowing;
+            return View(new BorrowingEditViewModel
+            {
+                Id = id,
+                BorrowDate = borrowing.BorrowDate,
+                DueDate = borrowing.DueDate,
+                ReturnDate = borrowing.ReturnDate
+            });
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> Edit(BorrowingEditViewModel model)
+        {
+            if (ModelState.IsValid)
+            {
+                try
+                {
+                    await _borrowingService.UpdateAsync(model.Id, model.BorrowDate!.Value, model.DueDate!.Value, model.ReturnDate);
+                    TempData["SuccessMessage"] = "Ödünç kaydı güncellendi.";
+                    return RedirectToAction(nameof(Index));
+                }
+                catch (BusinessRuleException ex)
+                {
+                    ModelState.AddModelError("", ex.Message);
+                }
+            }
+
+            var borrowing = await _borrowingService.GetByIdAsync(model.Id);
+            if (borrowing == null) return NotFound();
+            ViewBag.Borrowing = borrowing;
+            return View(model);
+        }
+
+        [HttpGet]
+        [Authorize(Roles = Roles.Admin)]
+        public async Task<IActionResult> Delete(int id)
+        {
+            var borrowing = await _borrowingService.GetByIdAsync(id);
+            return borrowing == null ? NotFound() : View(borrowing);
         }
 
         [HttpPost, ActionName("Delete")]
-        [Authorize(Roles = "Admin")]
-        public IActionResult DeleteConfirmed(int id)
+        [Authorize(Roles = Roles.Admin)]
+        public async Task<IActionResult> DeleteConfirmed(int id)
         {
-            _borrowingService.Delete(id);
+            await TryAsync(() => _borrowingService.DeleteAsync(id), "Ödünç kaydı silindi.");
             return RedirectToAction(nameof(Index));
         }
-    }
 
-   }
+        private async Task TryAsync(Func<Task> action, string successMessage)
+        {
+            try
+            {
+                await action();
+                TempData["SuccessMessage"] = successMessage;
+            }
+            catch (BusinessRuleException ex)
+            {
+                TempData["ErrorMessage"] = ex.Message;
+            }
+        }
+
+        private IActionResult BackTo(string? returnUrl) =>
+            Url.IsLocalUrl(returnUrl) ? LocalRedirect(returnUrl) : RedirectToAction(nameof(Index));
+
+        private async Task<IActionResult> LendFormAsync(LendViewModel model)
+        {
+            var members = (await _memberService.GetAllAsync())
+                .Where(m => m.IsActive)
+                .OrderBy(m => m.FullName)
+                .Select(m => new { m.Id, Text = $"{m.FullName} ({m.Email})" });
+            var books = (await _bookService.GetAllAsync())
+                .Where(b => b.Stock > 0)
+                .OrderBy(b => b.Title)
+                .Select(b => new { b.Id, Text = $"{b.Title} - {b.Author} ({b.Stock} adet)" });
+
+            ViewBag.Members = new SelectList(members, "Id", "Text");
+            ViewBag.Books = new SelectList(books, "Id", "Text");
+            return View(model);
+        }
+    }
+}

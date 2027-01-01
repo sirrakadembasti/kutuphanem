@@ -1,46 +1,46 @@
-@model KanvasKutuphane.Entities.Models.Borrowing
+@model LendViewModel
 @{
-    ViewData["Title"] = "Yeni Ödünç Verme";
+    ViewData["Title"] = "Yeni Ödünç Ver";
 }
 
-<div class="row">
-    <div class="col-md-8">
-        <div class="card">
-            <div class="card-header">
-                <h2 class="card-title mb-0">
-                    <i class="fas fa-plus me-2"></i>Yeni Ödünç Ver
-                </h2>
-            </div>
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <h1 class="h2 mb-4">Yeni Ödünç Ver</h1>
+        <div class="card shadow-sm">
             <div class="card-body">
+                <partial name="_ValidationSummary" />
                 <form asp-action="Create" method="post">
                     <div class="mb-3">
-                        <label asp-for="MemberId" class="form-label fw-bold">
-                            <i class="fas fa-user me-1"></i>Üye
-                        </label>
-                        <select asp-for="MemberId" asp-items='new SelectList(ViewBag.Members, "Id", "FirstName")' class="form-select">
-                            <option value="">-- Üye Seçin --</option>
+                        <label asp-for="MemberId" class="form-label fw-bold"></label>
+                        <select asp-for="MemberId" asp-items="ViewBag.Members" class="form-select">
+                            <option value="">-- Üye seçin --</option>
                         </select>
-                        <span asp-validation-for="MemberId" class="text-danger"></span>
+                        <div class="form-text">Yalnızca aktif üyeler listelenir.</div>
+                        <span asp-validation-for="MemberId" class="text-danger small"></span>
                     </div>
                     <div class="mb-3">
-                        <label asp-for="BookId" class="form-label fw-bold">
-                            <i class="fas fa-book me-1"></i>Kitap
-                        </label>
-                        <select asp-for="BookId" asp-items='new SelectList(ViewBag.Books, "Id", "Title")' class="form-select">
-                            <option value="">-- Kitap Seçin --</option>
+                        <label asp-for="BookId" class="form-label fw-bold"></label>
+                        <select asp-for="BookId" asp-items="ViewBag.Books" class="form-select">
+                            <option value="">-- Kitap seçin --</option>
                         </select>
-                        <span asp-validation-for="BookId" class="text-danger"></span>
+                        <div class="form-text">Yalnızca stokta olan kitaplar listelenir.</div>
+                        <span asp-validation-for="BookId" class="text-danger small"></span>
                     </div>
-                    <div class="d-grid gap-2 d-md-flex justify-content-md-end">
-                        <a asp-action="Index" class="btn btn-secondary me-md-2">
-                            <i class="fas fa-arrow-left me-1"></i>Geri
-                        </a>
-                        <button type="submit" class="btn btn-primary">
-                            <i class="fas fa-save me-1"></i>Kaydet
-                        </button>
+                    <div class="mb-4">
+                        <label asp-for="DueDate" class="form-label fw-bold"></label>
+                        <input asp-for="DueDate" class="form-control" min="@DateTime.Today.ToString("yyyy-MM-dd")" />
+                        <span asp-validation-for="DueDate" class="text-danger small"></span>
+                    </div>
+                    <div class="d-flex justify-content-end gap-2 flex-wrap">
+                        <a asp-action="Index" class="btn btn-secondary">İptal</a>
+                        <button type="submit" class="btn btn-primary">Ödünç Ver</button>
                     </div>
                 </form>
             </div>
         </div>
     </div>
 </div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

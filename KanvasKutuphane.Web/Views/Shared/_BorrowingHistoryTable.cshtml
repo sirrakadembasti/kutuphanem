@@ -1,0 +1,35 @@
+@model List<Borrowing>
+<div class="card shadow-sm">
+    @if (Model.Count > 0)
+    {
+        <div class="table-responsive">
+            <table class="table table-hover table-striped mb-0">
+                <thead class="table-dark">
+                    <tr>
+                        <th scope="col">Kitap</th>
+                        <th scope="col" class="text-center">Alış Tarihi</th>
+                        <th scope="col" class="text-center">Teslim Tarihi</th>
+                        <th scope="col" class="text-center">İade Tarihi</th>
+                        <th scope="col" class="text-center">Durum</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model)
+                    {
+                        <tr>
+                            <td><strong>@item.Book.Title</strong><br><small class="text-muted">@item.Book.Author</small></td>
+                            <td class="text-center">@item.BorrowDate.ToString("dd.MM.yyyy")</td>
+                            <td class="text-center">@item.DueDate.ToString("dd.MM.yyyy")</td>
+                            <td class="text-center">@(item.ReturnDate?.ToString("dd.MM.yyyy") ?? "-")</td>
+                            <td class="text-center"><partial name="_BorrowingStatus" model="item" /></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+    else
+    {
+        <div class="card-body text-center text-muted py-5">Ödünç kaydı bulunmuyor.</div>
+    }
+</div>

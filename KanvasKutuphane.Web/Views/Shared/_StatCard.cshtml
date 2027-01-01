@@ -1,0 +1,8 @@
+@model (string Icon, string Label, object Value, string Color)
+<div class="card @Model.Color h-100">
+    <div class="card-body text-center">
+        <i class="fas @Model.Icon fa-2x mb-2" aria-hidden="true"></i>
+        <div class="h6">@Model.Label</div>
+        <div class="h3 mb-0 text-break">@Model.Value</div>
+    </div>
+</div>

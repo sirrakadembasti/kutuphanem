@@ -1,6 +1,4 @@
 using System;
-using System.ComponentModel.DataAnnotations;
-using System.ComponentModel.DataAnnotations.Schema;
 
 namespace KanvasKutuphane.Entities.Models
 {
@@ -8,23 +6,30 @@ namespace KanvasKutuphane.Entities.Models
     {
         public int Id { get; set; }
 
-        [Required]
         public int BookId { get; set; }
-
-        [ForeignKey("BookId")]
         public Book Book { get; set; }
 
-        [Required]
         public int MemberId { get; set; }
-
-        [ForeignKey("MemberId")]
         public Member Member { get; set; }
 
-        [Required]
         public DateTime BorrowDate { get; set; }
-
-        public DateTime? DueDate { get; set; } // Nullable yapıldı
-
+        public DateTime DueDate { get; set; }
         public DateTime? ReturnDate { get; set; }
+
+        public bool IsReturned => ReturnDate.HasValue;
+
+        // Kitap, teslim gününün sonuna kadar gecikmiş sayılmaz.
+        public bool IsOverdue => !IsReturned && DueDate.Date < DateTime.Today;
+
+        public int DaysLate => IsOverdue ? (DateTime.Today - DueDate.Date).Days : 0;
+
+        public string StatusText => this switch
+        {
+            { IsReturned: true } => "İade Edildi",
+            { DaysLate: > 30 } => "Kritik Gecikme",
+            { DaysLate: > 14 } => "Acil Gecikme",
+            { DaysLate: > 0 } => "Gecikmiş",
+            _ => "Aktif"
+        };
     }
 }

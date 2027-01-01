@@ -1,6 +1,6 @@
-namespace KanvasKutuphane.BLL.ViewModels
+namespace KanvasKutuphane.Entities.Models
 {
-    public class MostBorrowedBookViewModel
+    public class PopularBook
     {
         public string Title { get; set; }
         public string Author { get; set; }

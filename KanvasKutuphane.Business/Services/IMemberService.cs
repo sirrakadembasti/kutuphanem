@@ -2,16 +2,17 @@ using System.Collections.Generic;
 using KanvasKutuphane.Entities.Models;
 using System.Threading.Tasks;
 
-namespace KanvasKutuphane.Business
+namespace KanvasKutuphane.Business.Services
 {
     public interface IMemberService
     {
         Task<int> GetTotalMemberCountAsync();
         Task<int> GetActiveMemberCountAsync();
-        List<Member> GetAll();
-        Member GetById(int id);
-        void Add(Member member);
-        void Update(Member member);
-        void Delete(int id);
+        Task<List<Member>> GetAllAsync();
+        Task<Member> GetByIdAsync(int id);
+        Task<Member> GetByAppUserIdAsync(string appUserId);
+        Task AddAsync(Member member);
+        Task UpdateAsync(Member member);
+        Task DeleteAsync(int id);
     }
 }

@@ -17,16 +17,24 @@ namespace KanvasKutuphane.DataAccess
         public DbSet<Member> Members { get; set; }
         public DbSet<Borrowing> Borrowings { get; set; }
         // Identity tabloları IdentityDbContext tarafından otomatik olarak eklenir.
-   
+
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
 
-            modelBuilder.Entity<Book>().Property(b => b.Title).IsRequired().HasMaxLength(200);
-            modelBuilder.Entity<Member>().Property(m => m.FirstName).IsRequired().HasMaxLength(50);
-            modelBuilder.Entity<Member>().Property(m => m.LastName).IsRequired().HasMaxLength(50);
-            modelBuilder.Entity<Borrowing>().HasOne(b => b.Book).WithMany().HasForeignKey(b => b.BookId);
-            modelBuilder.Entity<Borrowing>().HasOne(b => b.Member).WithMany().HasForeignKey(b => b.MemberId);
+            // Aynı anda yapılan iki ödünç/iade işlemi stoğu bozmasın diye eşzamanlılık denetimi.
+            modelBuilder.Entity<Book>().Property(b => b.Stock).IsConcurrencyToken();
+            modelBuilder.Entity<Borrowing>().Property(b => b.ReturnDate).IsConcurrencyToken();
+
+            // Ödünç geçmişi olan kitap ya da üye silinemez.
+            modelBuilder.Entity<Borrowing>().HasOne(b => b.Book).WithMany()
+                .HasForeignKey(b => b.BookId).OnDelete(DeleteBehavior.Restrict);
+            modelBuilder.Entity<Borrowing>().HasOne(b => b.Member).WithMany()
+                .HasForeignKey(b => b.MemberId).OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<Member>().HasIndex(m => m.AppUserId).IsUnique();
+            modelBuilder.Entity<Member>().HasOne<AppUser>().WithOne()
+                .HasForeignKey<Member>(m => m.AppUserId).OnDelete(DeleteBehavior.SetNull);
         }
     }
 }

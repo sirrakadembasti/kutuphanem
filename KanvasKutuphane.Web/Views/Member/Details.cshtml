@@ -1,15 +1,15 @@
-@model KanvasKutuphane.Entities.Models.Member
+@model Member
 @{
     ViewData["Title"] = "Üye Detayları";
 }
 
-<div class="row">
-    <div class="col-md-8">
+<div class="row justify-content-center">
+    <div class="col-lg-9">
         <div class="card">
             <div class="card-header">
-                <h2 class="card-title mb-0">
+                <h1 class="h3 mb-0">
                     <i class="fas fa-user me-2"></i>Üye Detayları
-                </h2>
+                </h1>
             </div>
             <div class="card-body">
                 <div class="row">
@@ -41,14 +41,19 @@
                             <dt class="col-sm-4">
                                 <i class="fas fa-phone me-1"></i>Telefon:
                             </dt>
-                            <dd class="col-sm-8">@Model.Phone</dd>
+                            <dd class="col-sm-8">@(Model.Phone ?? "-")</dd>
 
                             <dt class="col-sm-4">
                                 <i class="fas fa-calendar me-1"></i>Katılım Tarihi:
                             </dt>
                             <dd class="col-sm-8">
-                                @Model.JoinDate.ToString("dd.MM.yyyy")
+                                @Model.JoinDateText
                             </dd>
+
+                            <dt class="col-sm-4">
+                                <i class="fas fa-link me-1"></i>Hesap:
+                            </dt>
+                            <dd class="col-sm-8">@(ViewBag.AccountEmail ?? "Bağlı değil")</dd>
 
                             <dt class="col-sm-4">
                                 <i class="fas fa-info-circle me-1"></i>Durum:
@@ -73,49 +78,24 @@
                             <i class="fas fa-arrow-left me-1"></i>Geri
                         </a>
                         
-                        @if (User.IsInRole("Admin"))
+                        <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-warning">
+                            <i class="fas fa-edit me-1"></i>Düzenle
+                        </a>
+                        <a asp-controller="Report" asp-action="MemberBorrowHistory" asp-route-memberId="@Model.Id" class="btn btn-primary">
+                            <i class="fas fa-history me-1"></i>Ödünç Geçmişi
+                        </a>
+                        @if (Model.IsActive)
                         {
-                            <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-warning">
-                                <i class="fas fa-edit me-1"></i>Düzenle
-                            </a>
-                            
                             <a asp-controller="Borrowings" asp-action="Create" asp-route-memberId="@Model.Id" class="btn btn-success">
                                 <i class="fas fa-hand-holding me-1"></i>Kitap Ödünç Ver
                             </a>
-                            
+                        }
+                        @if (User.IsInRole(Roles.Admin))
+                        {
                             <a asp-action="Delete" asp-route-id="@Model.Id" class="btn btn-danger">
                                 <i class="fas fa-trash me-1"></i>Sil
                             </a>
                         }
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-    
-    <div class="col-md-4">
-        <div class="card">
-            <div class="card-header">
-                <h5 class="card-title mb-0">
-                    <i class="fas fa-chart-bar me-2"></i>Üye İstatistikleri
-                </h5>
-            </div>
-            <div class="card-body">
-                <div class="text-center">
-                    <div class="mb-3">
-                        <i class="fas fa-user-circle fa-3x text-success"></i>
-                    </div>
-                    <h6>@Model.FirstName @Model.LastName</h6>
-                    <p class="text-muted small">
-                        Bu üye @Model.JoinDate.ToString("dd.MM.yyyy") tarihinde sisteme katılmıştır.
-                        Üye bilgilerini yukarıda görebilirsiniz.
-                    </p>
-                    
-                    <div class="mt-3">
-                        <small class="text-muted">
-                            <i class="fas fa-info-circle me-1"></i>
-                            Ödünç geçmişi ve detaylı istatistikler için raporlar bölümünü ziyaret edin.
-                        </small>
                     </div>
                 </div>
             </div>
