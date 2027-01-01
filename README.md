@@ -83,6 +83,8 @@ Testler her push'ta ve pull request'te GitHub Actions ile Linux ve Windows üzer
 
 Tespit edilen hatalar, çözümleri ve bilinen sınırlar: [YOL_HARITASI.md](YOL_HARITASI.md)
 
-## Lisans notu
+## Lisans
 
-Excel çıktısı EPPlus'ın ticari olmayan kullanım lisansıyla üretilir; ticari kullanım ayrı lisans gerektirir.
+Bu projenin kodu [MIT lisansıyla](LICENSE) sunulur.
+
+Excel çıktısını üreten EPPlus bu lisansın kapsamında değildir: ticari olmayan kullanım lisansıyla çalışır, ticari kullanım için ayrıca lisans gerekir.
